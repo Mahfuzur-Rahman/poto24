@@ -25,7 +25,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.potomac24.potomac24
       vars:
-        APP_STORE_APPLE_ID: "0000000000" # TODO: numeric Apple ID of the app
+        APP_STORE_APPLE_ID: "6847044671" # numeric Apple ID of the app (App Store Connect)
     scripts:
       - name: Get Flutter packages
         script: flutter pub get
