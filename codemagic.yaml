@@ -1,0 +1,48 @@
+# Codemagic CI: iOS release build for Potomac24 -> TestFlight / App Store Connect.
+#
+# One-time setup in Codemagic (see docs/IOS_APP_STORE_SETUP.md):
+#   1. Team settings -> Integrations -> Developer Portal: add the App Store
+#      Connect API key and name it exactly "Potomac24 ASC".
+#   2. Team settings -> codemagic.yaml settings -> Code signing identities:
+#      iOS certificates -> Generate an "Apple Distribution" certificate, and
+#      iOS provisioning profiles -> Fetch an App Store profile for
+#      com.potomac24.potomac24.
+#   3. Fill in APP_STORE_APPLE_ID below (App Store Connect -> the app ->
+#      App Information -> Apple ID, a number like 6745123456).
+
+workflows:
+  ios-release:
+    name: iOS release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Potomac24 ASC
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.potomac24.potomac24
+      vars:
+        APP_STORE_APPLE_ID: "0000000000" # TODO: numeric Apple ID of the app
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Apply code signing profiles to the Xcode project
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          # Build number = latest TestFlight build + 1 (0 when none yet).
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          flutter build ipa --release \
+            --build-number=$((LATEST + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
